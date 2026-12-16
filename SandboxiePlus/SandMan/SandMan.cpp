@@ -3358,6 +3358,9 @@ void CSandMan::OnMenuHover(QAction* action)
 
 void CSandMan::CheckSupport()
 {
+	// Fork patch: support reminders are disabled.
+	return;
+
 	if (CSupportDialog::CheckSupport())
 		return;
 
@@ -4288,6 +4291,11 @@ bool CSandMan::SetCertificate(const QByteArray& Certificate)
 
 bool CSandMan::CheckCertificate(QWidget* pWidget, int iType)
 {
+	// Fork patch: the certificate paywall is removed, all features are always available.
+	Q_UNUSED(pWidget);
+	Q_UNUSED(iType);
+	return true;
+
 	QString Message;
 	if (iType == 1 || iType == 2)
 	{
@@ -4337,6 +4345,19 @@ SB_STATUS CSandMan::ReloadCert(QWidget* pWidget)
 	SB_STATUS Status = theAPI->ReloadCert();
 
 	theAPI->GetDriverInfo(-1, &g_CertInfo.State, sizeof(g_CertInfo.State));
+
+	// Fork patch: force a fully licensed state regardless of the certificate.
+	g_CertInfo.State = 0;
+	g_CertInfo.active = 1;
+	g_CertInfo.type = eCertEternal;
+	g_CertInfo.level = eCertMaxLevel;
+	g_CertInfo.opt_desk = 1;
+	g_CertInfo.opt_net = 1;
+	g_CertInfo.opt_enc = 1;
+	g_CertInfo.opt_sec = 1;
+
+	emit CertUpdated();
+	return SB_OK;
 
 	if (!Status.IsError())
 	{
@@ -4460,7 +4481,7 @@ void CSandMan::OnQueuedRequest(quint32 ClientPid, quint32 ClientTid, quint32 Req
 	if (Data["id"].toInt() == 0)
 	{
 		QVariantMap Ret;
-		Ret["retval"] = (theAPI->IsStarting(ClientPid) || CSupportDialog::ShowDialog()) ? 1 : 0;
+		Ret["retval"] = 1; // Fork patch: never block on the support reminder dialog.
 		theAPI->SendQueueRpl(RequestId, Ret);
 		return;
 	}

@@ -566,12 +566,18 @@ _FX NTSTATUS MyValidateCertificate(void)
     if(!*g_uuid_str)
         InitFwUuid();
 
-    NTSTATUS status = KphValidateCertificate();
+    // Fork patch: bypass the supporter-certificate check and always report a
+    // fully licensed state so every feature is enabled.
+    Verify_CertInfo.State = 0;
+    Verify_CertInfo.active = 1;
+    Verify_CertInfo.type = eCertEternal;
+    Verify_CertInfo.level = eCertMaxLevel;
+    Verify_CertInfo.opt_desk = 1;
+    Verify_CertInfo.opt_net = 1;
+    Verify_CertInfo.opt_enc = 1;
+    Verify_CertInfo.opt_sec = 1;
 
-    if (status == STATUS_ACCOUNT_EXPIRED)
-        status = STATUS_SUCCESS;
-
-    return status;
+    return STATUS_SUCCESS;
 }
 
 

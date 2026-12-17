@@ -14,8 +14,7 @@ CSetupWizard::CSetupWizard(int iOldLevel, QWidget *parent)
 {
     if (iOldLevel < SETUP_LVL_1)
         setPage(Page_Intro, new CIntroPage);
-    if (iOldLevel < SETUP_LVL_3)
-        setPage(Page_Certificate, new CCertificatePage(iOldLevel));
+    // Fork patch: the certificate page is not shown.
     if (iOldLevel < SETUP_LVL_1) {
         setPage(Page_UI, new CUIPage);
         setPage(Page_Shell, new CShellPage);
@@ -180,41 +179,7 @@ CIntroPage::CIntroPage(QWidget *parent)
     pSpace->setMinimumHeight(16);
     layout->addWidget(pSpace);
 
-    m_pLabel = new QLabel(tr("Select how you would like to use Sandboxie-Plus"));
-    layout->addWidget(m_pLabel);
-
-    m_pPersonal = new QRadioButton(tr("&Personally, for private non-commercial use"));
-    layout->addWidget(m_pPersonal);
-    connect(m_pPersonal, SIGNAL(toggled(bool)), this, SIGNAL(completeChanged()));
-    registerField("usePersonal", m_pPersonal);
-
-    m_pBusiness = new QRadioButton(tr("&Commercially, for business or enterprise use"));
-    layout->addWidget(m_pBusiness);
-    connect(m_pBusiness, SIGNAL(toggled(bool)), this, SIGNAL(completeChanged()));
-    registerField("useBusiness", m_pBusiness);
-
-    QLabel* pNote = new QLabel(tr("Note: this option is persistent"));
-    layout->addWidget(pNote);
-
-    uchar BusinessUse = 2;
-    if (!g_Certificate.isEmpty())
-        BusinessUse = CERT_IS_TYPE(g_CertInfo, eCertBusiness) ? 1 : 0;
-    else {
-        uchar UsageFlags = 0;
-        if (theAPI->GetSecureParam("UsageFlags", &UsageFlags, sizeof(UsageFlags)))
-            BusinessUse = (UsageFlags & 1) != 0 ? 1 : 0;
-    }
-    if (BusinessUse != 2) {
-        m_pPersonal->setChecked(BusinessUse == 0);
-        m_pBusiness->setChecked(BusinessUse == 1);
-        if ((QApplication::keyboardModifiers() & Qt::ControlModifier) == 0) {
-            m_pLabel->setEnabled(false);
-            m_pPersonal->setEnabled(false);
-            m_pBusiness->setEnabled(false);
-        }
-        pNote->setEnabled(false);
-    }
-
+    // Fork patch: no personal/commercial usage selection is shown.
     setLayout(layout);
 
     if (theGUI->m_DarkTheme) {
@@ -226,16 +191,13 @@ CIntroPage::CIntroPage(QWidget *parent)
 
 int CIntroPage::nextId() const
 {
-    if(g_Certificate.isEmpty())
-        return CSetupWizard::Page_Certificate;
+    // Fork patch: skip the certificate page.
     return CSetupWizard::Page_UI;
 }
 
 bool CIntroPage::isComplete() const 
 {
-    if (m_pLabel->isEnabled() && !m_pPersonal->isChecked() && !m_pBusiness->isChecked())
-        return false;
-    return QWizardPage::isComplete();
+    return true;
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////
